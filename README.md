@@ -129,6 +129,7 @@ changes only in this program, not in the shop or channel.
 | `backfill <handle> [--days N] [--name NAME] [--own]` | collect one channel's history; adds the channel if it is new |
 | `extract [--limit N] [--show]` | extract queued posts; `--show` prints a table for quality checks |
 | `report daily\|weekly\|monthly [--print]` | create a report without sending it; charts go to `data/reports/` |
+| `photo-trial <folder> <channel>... [--days N] [--photos N]` | find our garments (one subfolder with photos each) in the photos of the named public channels and write `data/trial/natija.html`, where a person marks the right ones. Separate database, no Claude calls; the first run downloads a 94 MB model (Marqo fashionSigLIP, Apache-2.0) |
 | `import-products <file>` | load our products (`.xlsx` or `.csv`: name, category, price, currency, storage, condition, color, cost, url; the first four are required) |
 
 `--log-file PATH` changes the log file (default `data/analyst.log`, 3 files of 5 MB). A configuration

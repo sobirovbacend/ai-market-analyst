@@ -269,6 +269,29 @@ async def backfill(settings: Settings, args: argparse.Namespace) -> int:
     return 0
 
 
+async def photo_trial(settings: Settings, args: argparse.Namespace) -> int:
+    from .similar import Embedder, ModelError, ensure_model, photo_trial as compare, trial_settings
+
+    folder = Path(args.folder)
+    if not folder.is_dir():
+        print(f"Folder not found: {folder}", file=sys.stderr)
+        return EXIT_FAILED
+    try:
+        embed = Embedder(await asyncio.to_thread(ensure_model, settings))
+    except ModelError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return EXIT_FAILED
+    service, _ = build(trial_settings(settings, args.days))
+    try:
+        page = await compare(service, embed, folder, args.channels, days=args.days, photos=args.photos)
+    finally:
+        await service.collector.close()
+    if page is None:
+        return EXIT_FAILED
+    print(f"Tayyor. Natijani brauzerda oching: {page}")
+    return 0
+
+
 async def extract(settings: Settings, args: argparse.Namespace) -> int:
     from sqlalchemy import select
     from sqlalchemy.orm import joinedload
@@ -363,6 +386,11 @@ def parser() -> argparse.ArgumentParser:
     item.add_argument("--days", type=positive)
     item.add_argument("--name", help="competitor name for a new channel")
     item.add_argument("--own", action="store_true", help="this is our own channel")
+    item = add("photo-trial", "find our garments in the photos of public channels (separate database, no Claude calls)")
+    item.add_argument("folder", help="one subfolder with photos per garment")
+    item.add_argument("channels", nargs="+")
+    item.add_argument("--days", type=positive, default=14)
+    item.add_argument("--photos", type=positive, default=300, help="how many photos to download at most")
     item = add("extract", "extract products from queued posts")
     item.add_argument("--limit", type=positive, default=20)
     item.add_argument("--show", action="store_true", help="print the newest offers as a table")
@@ -423,6 +451,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             return 0
         if args.command == "backfill":
             return asyncio.run(backfill(settings, args))
+        if args.command == "photo-trial":
+            return asyncio.run(photo_trial(settings, args))
         return asyncio.run(run(settings))
     except KeyboardInterrupt:
         return 0
