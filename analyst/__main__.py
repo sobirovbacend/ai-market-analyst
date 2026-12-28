@@ -14,7 +14,7 @@ from typing import Any, Optional
 from .config import ConfigError, Settings, load_settings
 from .db import Database, utcnow
 from .health import Health, setup_logging
-from .llm import ClaudeCLI, ClaudeLLM, LLMError
+from .llm import ClaudeCLI, ClaudeLLM, LLMError, added_plugins
 from .lock import FileLock
 
 log = logging.getLogger(__name__)
@@ -235,11 +235,13 @@ async def check(settings: Settings) -> int:
     try:
         init, completion = await cli.inspect(settings.model_extract)
         isolated = {name: init.get(name) or [] for name in ("tools", "mcp_servers", "plugins", "skills")}
+        isolated["plugins"] = added_plugins(isolated["plugins"])
         problems = [f"{name} is not empty" for name, value in isolated.items() if value]
         if not init:
             problems.append("no init event from the CLI")
         if init.get("apiKeySource") not in (None, "none"):
-            problems.append("an API key is used instead of the subscription token")
+            problems.append("an API key is used instead of the subscription token; "
+                            "run `claude auth logout`, then check again")
         report["claude"] = {"ok": not problems, "model": init.get("model"), **isolated,
                             "api_key_source": init.get("apiKeySource"), "reply": completion.text[:50]}
         if problems:

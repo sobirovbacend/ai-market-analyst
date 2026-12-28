@@ -230,3 +230,11 @@ async def test_inspect_reports_isolation(fake):
     fake.modes("ok")
     init, completion = await fake.llm.cli.inspect("haiku")
     assert init["tools"] == [] and init["plugins"] == [] and completion.text
+
+
+def test_only_installed_plugins_are_a_problem():
+    from analyst.llm import added_plugins
+
+    shipped = {"name": "cc-plugin-new", "path": "builtin", "source": "cc-plugin-new@builtin"}
+    installed = {"name": "x", "path": "C:/plugins/x", "source": "x@market"}
+    assert added_plugins([shipped, installed]) == [installed] and added_plugins(None) == []

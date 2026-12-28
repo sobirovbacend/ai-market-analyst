@@ -46,6 +46,9 @@ BUILTIN_PLUGINS = (
     "cc-plugin-privacy@builtin",
     "cc-plugin-plugin-authoring@builtin",
     "cc-plugin-verbs@builtin",
+    # newer versions
+    "cc-plugin-flag@builtin",
+    "cc-plugin-flag-gate@builtin",
 )
 CLI_SETTINGS = {"disableAllHooks": True, "enabledPlugins": {name: False for name in BUILTIN_PLUGINS}}
 
@@ -159,6 +162,12 @@ def classify(message: str, status: Optional[int], now: datetime) -> LLMError:
     if status in (401, 403) or _AUTH_RE.search(message):
         return LLMAuthError(f"Claude rejected the subscription token: {message}")
     return LLMError(f"Claude CLI failed: {message}")
+
+
+def added_plugins(plugins: Any) -> list[Any]:
+    """Plugins somebody installed. The ones shipped inside Claude Code change with its version and are harmless."""
+    return [item for item in plugins or []
+            if not (isinstance(item, dict) and item.get("path") == "builtin" and str(item.get("source", "")).endswith("@builtin"))]
 
 
 def parse_json_reply(text: str) -> Any:
